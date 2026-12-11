@@ -2,7 +2,6 @@ import numpy as np
 import numpy.random as rand
 
 import matplotlib.pyplot as plt
-import binary_formation_distribution_V8 as myscript
 import binary_formation_distribution_V11 as myscript2
 from scipy.interpolate import interp1d, UnivariateSpline
 
@@ -685,20 +684,20 @@ def compute_GW_torque_function(args, disk, M, Mbh):
 def compute_noGW_torque(args, disk, M, Mbh):
     q = M / Mbh
     
-    Gamma_0 = myscript.gamma_0(q, disk.h / disk.R, 2 * disk.rho * disk.h, disk.R, disk.Omega)
+    Gamma_0 = myscript2.gamma_0(q, disk.h / disk.R, 2 * disk.rho * disk.h, disk.R, disk.Omega)
 
-    dSig = myscript.dSigmadR(disk)
-    dT = myscript.dTdR(disk)
-    cI_p10 = myscript.CI_p10(disk, dSig, dT)
+    dSig = myscript2.dSigmadR(disk)
+    dT = myscript2.dTdR(disk)
+    cI_p10 = myscript2.CI_p10(disk, dSig, dT)
     Gamma_I_p10 = cI_p10*Gamma_0
-    cI_jm17 = myscript.CI_jm17_tot(dSig, dT, 5/3, disk)
+    cI_jm17 = myscript2.CI_jm17_tot(dSig, dT, 5/3, disk)
     Gamma_I_jm17 = cI_jm17*Gamma_0
 
     if args.TT=="B16": 
         return Gamma_I_p10
     elif args.TT=="G23": 
         gamma = 5/3
-        Gamma_therm = myscript.gamma_thermal(gamma, disk, q)*Gamma_0
+        Gamma_therm = myscript2.gamma_thermal(gamma, disk, q)*Gamma_0
         return Gamma_therm + Gamma_I_jm17
 
 def compute_noGW_torque_function(args, disk, M, Mbh):
@@ -1064,7 +1063,7 @@ def cluster_sampling(MBH, alpha, spin, le, DT, BIMF, RD, disk, T, gamma, i, save
     df=cluster_df(cluster, R, cos_i, disk)
 
     if save==True:
-        df.to_csv(f'EMRI_Rates/{BIMF}/dataframes/{DT}_{digit}e{power}_alpha_{alpha}_le_{le}_spin_{spin}_N_{len(cluster)}_{i}.csv')
+        df.to_csv(f'EMRI_Rates/dataframes/{BIMF}/{RD}/{DT}_{digit}e{power}_alpha_{alpha}_le_{le}_spin_{spin}_N_{len(cluster)}_{i}.csv')
         print('cluster sampled.')
     return df
 
