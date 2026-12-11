@@ -50,9 +50,9 @@ class NovikovThorneAGN:
         if mdot==None and le==None:
             raise ValueError('Please provide an accretion rate or Eddington ratio!')
         elif le==None:
-            le=mdot
+            le=mdot*eps
         elif mdot==None:
-            mdot=le
+            mdot=le/eps
         
         self.mdot=mdot
         self.le=le

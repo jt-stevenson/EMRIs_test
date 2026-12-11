@@ -1,5 +1,3 @@
-
-import matplotlib.pyplot as plt
 import pagn.constants as ct
 import multiprocessing
 import numpy as np
@@ -14,7 +12,6 @@ from datetime import datetime
 from tqdm import tqdm
 from scipy.integrate import solve_ivp
 
-import powerlaw
 from scipy.interpolate import interp1d
 
 start = datetime.now()
@@ -22,8 +19,7 @@ warnings.filterwarnings('ignore')
 
 printing=True
 plotting=True
-type_II_computation = "modified_type_I" 
-Fixed=True
+type_II_computation = "conservative" #'modified_type_I'
 
 import binary_formation_distribution_V12 as myscript #edited to explicitly take alpha instead of disc.alpha
 import NT_disk_Eqns_V2 as jscript
@@ -168,7 +164,7 @@ def iteration(args, cluster_df, mass_prim_vk, r_pu_1g, disk, N):
                             first_step=1e3*ct.yr,
                             rtol=1e-3,
                             atol=1e-9,
-                            args=(m1, Gammas, Mbh, traps))
+                            args=(m1, Gammas, Mbh))
 
     t1 = solution1.t
     r1 = solution1.y[0]
@@ -216,7 +212,7 @@ def iteration(args, cluster_df, mass_prim_vk, r_pu_1g, disk, N):
                             first_step=1e3*ct.yr,
                             rtol=1e-3,
                             atol=1e-9,
-                            args=(m1, Gammas, Mbh, traps))
+                            args=(m1, Gammas, Mbh))
             t2=solution1_lisa_entry.t[1:]
             r2=solution1_lisa_entry.y[0][1:]
 
@@ -391,7 +387,7 @@ if __name__ == '__main__':
         print(f'alpha: {alpha}')
         # print(disk.Mdot_out)
     elif args.DT  == "NT":
-        disk = Novikov.NovikovThorneAGN(Mbh=Mbh, alpha=alpha, spin=spin)
+        disk = Novikov.NovikovThorneAGN(Mbh=Mbh, alpha=alpha, spin=spin, le=args.le)
         Rmax = disk.Rmax
     print('solving disk...')
     disk.solve_disk()

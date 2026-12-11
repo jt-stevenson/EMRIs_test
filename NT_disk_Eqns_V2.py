@@ -804,6 +804,17 @@ def T_enc(MBH, mbh, R, N, disk):
     # print(f't_enc: {t/(365*24*60*60*1e6)} Myr')
     return t
 
+def T_pair(MBH, mbh, R, N, disk):
+    cs=disk.cs
+    h=disk.h
+    rho = disk.rho
+    sigma = 2*h*rho
+
+    t=(3 * cs**2 * h * R)/(4 * np.pi * G**2 * sigma * mbh)
+
+    return t
+
+
 def R_in(Mbh, mbh, T):
     M=Mbh+mbh
     Mm=Mbh*mbh
@@ -1054,6 +1065,7 @@ def cluster_sampling(MBH, alpha, spin, le, DT, BIMF, RD, disk, T, gamma, i, save
 
     if save==True:
         df.to_csv(f'EMRI_Rates/{BIMF}/dataframes/{DT}_{digit}e{power}_alpha_{alpha}_le_{le}_spin_{spin}_N_{len(cluster)}_{i}.csv')
+        print('cluster sampled.')
     return df
 
 def plot_cluster(df, MBH_digit, MBH_power, alpha, eps, le, spin, BIMF, t_agn, DT, save=False):

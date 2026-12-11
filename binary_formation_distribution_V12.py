@@ -504,7 +504,7 @@ def compute_torque_function_pure_TypeI(args, disk, M, Mbh):
     Gamma_tot = compute_torque_pure_TypeI(args, disk, M, Mbh)
     return interp1d(disk.R, Gamma_tot, kind='linear', fill_value='extrapolate')
     
-def rdot(t, y, M, Gamma, M_SMBH, traps):
+def rdot(t, y, M, Gamma, M_SMBH):
     return (2*Gamma(y)) / M * np.sqrt(y / (ct.G*M_SMBH))
 
 def rdot_typeII(t, y, disk):
