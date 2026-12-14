@@ -669,7 +669,7 @@ LISA_band_enter.direction = 0
 def compute_torque_GW(args, disk, M, Mbh):
     q = M / Mbh
 
-    Gamma_GW = myscript.gamma_GW(disk.R, M, Mbh)
+    Gamma_GW = myscript2.gamma_GW(disk.R, M, Mbh)
 
     if args.TT=="B16": 
         return Gamma_GW
@@ -778,10 +778,10 @@ def T_align(disk, Mbh, mbh, cos_i, H, R):
     i=np.arccos(cos_i)
     cos_i2=np.cos(i/2)
     sin_i2=np.sin(i/2)
-    t_orb=2*np.pi*(R)**(2/3) * (G * Mbh)**(-1/2)
+    t_orb=2*np.pi*(R)**(3/2) * (G * Mbh)**(-1/2)
 
     # print(f'torb: {t_orb}, Mbh: {Mbh}, mbh: {mbh}, mdisk: {disk.Mdisk}, h: {H}, R: {R}')
-    t_align= (t_orb * Mbh**2)/(2*mbh*disk.Mdisk) * cos_i2 * (sin_i2**2 + H/(4*R))**2
+    t_align = (t_orb * Mbh**2)/(2*mbh*disk.Mdisk) * cos_i2 * (sin_i2**2 + H/(4*R))**2
     # print(f't_align: {t_align/(365*24*60*60*1e6)} Myr')
     return t_align
 
