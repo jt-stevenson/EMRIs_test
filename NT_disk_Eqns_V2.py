@@ -11,6 +11,8 @@ import imf
 import powerlaw
 import pandas as pd
 
+import os
+
 c = 2.99792458e8  # m/s
 G = 6.67430e-11  # m^3 kg^-1 s^-2
 MSun = 1.98847e30  # kg
@@ -1063,7 +1065,10 @@ def cluster_sampling(MBH, alpha, spin, le, DT, BIMF, RD, disk, T, gamma, i, save
     df=cluster_df(cluster, R, cos_i, disk)
 
     if save==True:
-        df.to_csv(f'EMRI_Rates/dataframes/{BIMF}/{RD}/{DT}_{digit}e{power}_alpha_{alpha}_le_{le}_spin_{spin}_N_{len(cluster)}_{i}.csv')
+        try:
+            df.to_csv(f'EMRI_Rates_Timescale_Test/dataframes/{BIMF}/{RD}/{DT}_{digit}e{power}_alpha_{alpha}_le_{le}_spin_{spin}_N_{len(cluster)}_{i}.csv')
+        except OSError:
+            os.makedirs(f'EMRI_Rates_Timescale_Test/dataframes/{BIMF}/{RD}', exist_ok=True)
         print('cluster sampled.')
     return df
 

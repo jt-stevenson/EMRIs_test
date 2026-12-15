@@ -27,11 +27,6 @@ import Novikov
 
 ################################################################################################
 ### Simulation routine #########################################################################
-################################################################################################
-
-
-################################################################################################
-### Simulation routine #########################################################################
 ################################################################################################xs
 def first_step(args, cluster_df, mass_prim_vk, r_pu_1g, disk, N):
     # initialize random number generator for the radii and the masses
@@ -128,14 +123,13 @@ def first_step(args, cluster_df, mass_prim_vk, r_pu_1g, disk, N):
 
     if is_emri==True:
         is_EMRI=2
-        # print(f'* EMRI FOUND! * Starting SBH {m1/ct.MSun:.3e} Msun, r0 {r0/R_g:.3e} Rg...\n')
     elif is_emri==False:
-    #     is_EMRI=0
-    #     # print(f'SBH {m1/ct.MSun:.3e} Msun, r0 {r0/R_g:.1e} Rg is not an EMRI, trap at {innermost_trap/R_g:.1e} Rg, antitrap at {innermost_antitrap/R_g:.1e} Rg, {emri_flag} and {emri_within_T} and {align} and {not_scattered}, quitting...', end='\r')
-        # print(f'SBH {m1/ct.MSun:.3e} Msun, r0 {r0/R_g:.1e} Rg is not an EMRI, antitrap at {innermost_antitrap/R_g:.1e} Rg, quitting...', end='\r')
         return
 
     print('breakpoint reached')
+    # R_Hill = disk.R * (m1 / (3. * Mbh))**(1./3.)
+
+    # t_enc=0.75 * disk.omega * R_Hill**2 * np.min((1,R_Hill/disk.h)) * sig_BH
     return f"{m1/ct.MSun:.3e} {r0/rG:.3e} {cos_i:.3f} {t_align/(1e6*ct.yr):.3e} {t_gw/(1e6*ct.yr):.3e} {t_migr/(1e6*ct.yr):.3e} {Ng}\n"
 
 
@@ -439,7 +433,7 @@ if __name__ == '__main__':
     T_clust= 10**6 * ct.yr
 
     try:
-        cluster_df=pd.read_csv(f'EMRI_Rates/{args.BIMF}/dataframes/{args.DT}_1e{MBH_power}_alpha_{args.a}_le_{args.le}_spin_{args.spin}_N_*.csv')
+        cluster_df=pd.read_csv(f'EMRI_Rates_Timescale_Test/{args.BIMF}/dataframes/{args.DT}_1e{MBH_power}_alpha_{args.a}_le_{args.le}_spin_{args.spin}_N_*.csv')
     except FileNotFoundError:
         print('cluster_df not found, sampling cluster...')
         if args.RD=='Bartko':
@@ -455,14 +449,7 @@ if __name__ == '__main__':
 
     jscript.plot_torques(args, disk, Mbh, cluster_df['mbh [Msun]'], T_clust)
 
-    # if args.BIMF=='Vaccaro':
-    #     mass_sec=np.genfromtxt("/Users/pmxks13/PhD/EMRIs_test/BHs_single_Zsun_rapid_nospin.dat",usecols=(0),skip_header=3,unpack=True)
-    # elif args.BIMF=='Bartos':
-    #     mass_sec=np.genfromtxt("/Users/pmxks13/PhD/EMRIs_test/BHs_Bartos_exp_2.dat",usecols=(0),skip_header=3,unpack=True)
-    # elif args.BIMF=='Tagawa':
-    #     mass_sec=np.genfromtxt("/Users/pmxks13/PhD/EMRIs_test/BHs_Tagawa_exp_2.3.dat",usecols=(0),skip_header=3,unpack=True)
     mass_prim_vk = np.genfromtxt('/Users/pmxks13/PhD/EMRIs_test/Ng_catalog.txt', skip_header=1)
-    # MBH, T = np.genfromtxt("/Users/pmxks13/PhD/EMRIs_test/SMBHmass_local_AGNlifetime_pairs.txt", unpack=True, skip_header=3)
 ################################################################################################
 
 ################################################################################################
@@ -565,6 +552,23 @@ if __name__ == '__main__':
         file.close()
         print(f'file {file_name} closed.')
 ################################################################################################
+
+        params={}
+        with file_name.open() as file:
+            for line in file:
+                if line.strip() == "Data:":
+                    break
+                if line=="Parameters:\n": continue
+                elif line=="\n": continue
+                else:
+                    line_splitted = line.strip().split()
+                    if len(line_splitted)==3: 
+                        params[line_splitted[0]] = myscript.parse(line_splitted[2])
+                    else: 
+                        params[line_splitted[0]] = []
+                        for i in range(2, len(line_splitted)): 
+                            params[line_splitted[0]].append(myscript.parse(line_splitted[i]))
+
 
 ################################################################################################
 ### Calculate EMRI Rates for the SMBH  #########################################################
