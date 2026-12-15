@@ -148,9 +148,17 @@ def gw_v(M, m, R):
     return v
 
 def mig_v(M, m, R):
-    R_g=M*ct.MSun * ct.G /(ct.c*ct.c)
+    R_g=M * ct.G /(ct.c*ct.c)
     vstar=-1.3e-6 * (m/(10*ct.MSun))/(M/(1e5*ct.MSun)) * (R/10*R_g)**(-3)
     return vstar
+
+def mig_v_2(M, m, R, disk, Gamma):
+    g=interp1d(disk.R, disk.Omega, kind='linear', fill_value='extrapolate')
+    omega=g(R)
+
+    v_mig = 2 * Gamma /(m * R * omega)
+    return v_mig
+
 
 def alpha_bh(M, m, R, t_disc, N, disk, TT, wind, RD):
     Gamma = compute_torque_function(disk, m, M, TT, wind) 
@@ -169,7 +177,7 @@ def alpha_bh(M, m, R, t_disc, N, disk, TT, wind, RD):
     for r in radii:
         fcap=f_cap(M, m, r, t_disc, N, disk)
         R_pdf=radial_pdf(M, r, disk.Rmax, Gamma, N, RD)
-        inner = fcap * nbh * R_pdf * dR * 4*np.pi * r**2 
+        inner = fcap * nbh * R_pdf * dR # * 4*np.pi * r**2 
         integral += inner
         integral_arr.append(integral)
 
@@ -216,9 +224,10 @@ def sigma_bh(M, R, t_disc, N, disk, TT, wind, BIMF, RD):
     for i in range(1, N_draws):
         print(f'alpha integral {i}', end='\r')
         m=mass_draw(BIMF)*ct.MSun
+        Gamma = compute_torque_function(disk, m, M, TT, wind)(R)
         alpha, abh_arr=alpha_bh(Mbh, m, R, t_disc, N, disk, TT, wind, RD)
         v_gw=gw_v(Mbh, m, R)
-        v_mig=mig_v(Mbh, m, R)
+        v_mig=mig_v_2(M, m, R, wind, Gamma)
         v_r=np.abs(v_gw+v_mig)
         # phim=phi_m(m, BIMF)
         inner= alpha  * 1/v_r #* phim
@@ -247,7 +256,7 @@ def R_GW(M, m, f):
     r_gw=(np.pi * np.pi * f * f / (ct.G * Mtot))**(-1/3)
     return r_gw
 
-def N_enc(M, m, R, disk, sig_bh):
+def N_enc(M, m, R, disk, sig_bh, TT, wind):
     R_EMRI=R_GW(M, m, f=0.001)
     N_R=1000
     radii=np.linspace(R_EMRI, R, N_R)
@@ -255,9 +264,11 @@ def N_enc(M, m, R, disk, sig_bh):
 
     N_enc=0
 
+    Gamma = compute_torque_function(disk, m, M, TT, wind)(R)
+
     for r in radii:
         v_gw=gw_v(M, m, r)
-        v_mig=mig_v(M, m, r)
+        v_mig=mig_v_2(M, m, R, disk, Gamma)
         v_r=np.abs(v_gw+v_mig)
         t_e=t_enc(M, m, r, disk, sig_bh)
         inner=dR*1/(v_r * t_e)
