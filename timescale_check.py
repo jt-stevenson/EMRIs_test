@@ -53,7 +53,7 @@ def load_file(filename):
                     for i in range(2, len(line_splitted)): 
                         params[line_splitted[0]].append(parse(line_splitted[i]))
 
-        headers = file.readline().strip().split()
+        headers = file.readline().strip().split(sep=', ')
         data = {header: [] for header in headers}
 
         for line in file:
@@ -72,18 +72,6 @@ def timescale_VRR(MSMBH, m, N, r):
 def compute_torque_function(disk, M, Mbh, TT, wind):
     Gamma_tot = myscript.compute_torque(disk, M, Mbh, TT, wind)
     return interp1d(disk.R, Gamma_tot, kind='linear', fill_value='extrapolate')
-
-def T_align(disk, Mbh, mbh, cos_i, H, R):
-    Rg=MSMBH*ct.MSun * ct.G /(ct.c*ct.c)
-    i=np.arccos(cos_i)
-    cos_i2=np.cos(i/2)
-    sin_i2=np.sin(i/2)
-    t_orb=2*np.pi * (R)**(3/2) * (ct.G * Mbh)**(-1/2)
-
-    print(f'torb: {t_orb}, Mbh: {Mbh/ct.MSun:.1e} MSun, mbh: {mbh/ct.MSun:.1e} MSun, mdisk: {disk.Mdisk/ct.MSun:.1e} MSun, h: {H/Rg} Rg, R: {R/Rg} Rg')
-    t_align = (t_orb * Mbh**2)/(2*mbh*disk.Mdisk) * cos_i2 * (sin_i2**2 + H/(4*R))**2
-    print(f't_align: {t_align/(365*24*60*60*1e6)} Myr')
-    return t_align
 
 def mass_draw(BIMF):
     if BIMF=='Tagawa':
@@ -124,14 +112,16 @@ def f_cap(M, m, R, t_disc, N, disk):
             f_cap+=1
     return  f_cap/n
 
-def radial_pdf(M, R, Rmax, gamma, n, RD):
+def radial_pdf(M, R, Rmax, n, RD):
     R_g=M*ct.MSun * ct.G /(ct.c*ct.c)
     T_clust = 10**6 * ct.yr
     if RD=='Bartko':
+            gamma=-2.5
             R_min = jscript.R_in(M, 10 * ct.MSun, T_clust)
             a=powerlaw.Power_Law(alpha=gamma+2, xmin=R_min, xmax=Rmax)
             pdf=a._pdf_base_function(R)
     if RD=='PY':
+        gamma=-1.8
         R_min = 6*R_g
         a=powerlaw.Power_Law(alpha=gamma+2, xmin=R_min, xmax=Rmax)
         pdf=a._pdf_base_function(R)
@@ -176,7 +166,7 @@ def alpha_bh(M, m, R, t_disc, N, disk, TT, wind, RD):
 
     for r in radii:
         fcap=f_cap(M, m, r, t_disc, N, disk)
-        R_pdf=radial_pdf(M, r, disk.Rmax, Gamma, N, RD)
+        R_pdf=radial_pdf(M, r, disk.Rmax, N, RD)
         inner = fcap * nbh * R_pdf * dR # * 4*np.pi * r**2 
         integral += inner
         integral_arr.append(integral)
@@ -226,17 +216,35 @@ def sigma_bh(M, R, t_disc, N, disk, TT, wind, BIMF, RD):
         m=mass_draw(BIMF)*ct.MSun
         Gamma = compute_torque_function(disk, m, M, TT, wind)(R)
         alpha, abh_arr=alpha_bh(Mbh, m, R, t_disc, N, disk, TT, wind, RD)
+
         v_gw=gw_v(Mbh, m, R)
-        v_mig=mig_v_2(M, m, R, wind, Gamma)
+        v_mig=mig_v_2(M, m, R, disk, Gamma)
         v_r=np.abs(v_gw+v_mig)
+
         # phim=phi_m(m, BIMF)
+
         inner= alpha  * 1/v_r #* phim
         inner_arr= abh_arr * 1/v_r
         integral+=inner
         integral_arr+=inner_arr
+
     sig_bh=1/(2*np.pi*R) * (bh_max-bh_min)/N_draws * integral
     sig_bh_arr=1/(2*np.pi*R) * (bh_max-bh_min)/N_draws * np.array(integral_arr)
 
+    return sig_bh, sig_bh_arr
+
+def sigma_bh_PY(M, R, t_disc, N, disk, TT, wind, BIMF, RD):
+    Mbh=M
+    m=10*ct.MSun
+
+    Gamma = compute_torque_function(disk, m, M, TT, wind)(R)
+    alpha, abh_arr=alpha_bh(Mbh, m, R, t_disc, N, disk, TT, wind, RD)
+
+    v_gw=gw_v(Mbh, m, R)
+    v_mig=mig_v_2(M, m, R, disk, Gamma)
+    v_r=np.abs(v_gw+v_mig)
+    sig_bh=1/(2*np.pi*R) * alpha * 1/v_r
+    sig_bh_arr=1/(2*np.pi*R) * abh_arr * 1/v_r
     return sig_bh, sig_bh_arr
 
 def t_enc(M, m, R, disk, sig_bh):
@@ -275,62 +283,62 @@ def N_enc(M, m, R, disk, sig_bh, TT, wind):
         N_enc+=inner
     return N_enc
 
-BIMF='Vaccaro'
-RD='Rom'
-wind='On'
-t_disc=1e7
+# BIMF='Vaccaro'
+# RD='Rom'
+# wind='On'
+# t_disc=1e7
 
-filename=f'/Users/pmxks13/PhD/EMRIs_test/EMRI_Rates_Timescale_Test/{BIMF}/{RD}/le_0.01/Mbh_1.0e+06/SG/alpha_0.1/spin_0.9/Tdisk_10.0/wind_{wind}/EMRIs_G23_timescales.txt'
+# filename=f'/Users/pmxks13/PhD/EMRIs_test/EMRI_Rates_Timescale_Test/{BIMF}/{RD}/le_0.01/Mbh_1.0e+06/SG/alpha_0.1/spin_0.9/Tdisk_10.0/wind_{wind}/EMRIs_G23_timescales.txt'
 
-params, data = load_file(Path(filename))
+# params, data = load_file(Path(filename))
 
-MSMBH=params['M_SMBH']
-alpha=params['alpha']
-TT=params['torque_type']
-le=0.01
-N=params['N']
-Rg=MSMBH*ct.MSun * ct.G /(ct.c*ct.c)
+# MSMBH=params['M_SMBH']
+# alpha=params['alpha']
+# TT=params['torque_type']
+# le=0.01
+# N=params['N']
+# Rg=MSMBH*ct.MSun * ct.G /(ct.c*ct.c)
 
-disk = pagn.SirkoAGN(Mbh=MSMBH*ct.MSun, alpha=alpha, le=le)
-disk.solve_disk()
+# disk = pagn.SirkoAGN(Mbh=MSMBH*ct.MSun, alpha=alpha, le=le)
+# disk.solve_disk()
 
-Rmax = disk.Rmax
-Rmin=disk.Rmin
+# Rmax = disk.Rmax
+# Rmin=disk.Rmin
 
-f=interp1d(disk.R, disk.h, kind='linear', fill_value='extrapolate')
-h=f(1e3*Rg)
+# f=interp1d(disk.R, disk.h, kind='linear', fill_value='extrapolate')
+# h=f(1e3*Rg)
 
-t_align=jscript.T_align(disk, MSMBH*ct.MSun, 10*ct.MSun, 1, h, 1e3*Rg)
-print(t_align)
+# t_align=jscript.T_align(disk, MSMBH*ct.MSun, 10*ct.MSun, 1, h, 1e3*Rg)
+# print(t_align)
 
-print(f'Rmin: {Rmin/Rg} Rg, Rmax: {Rmax/Rg} Rg')
+# print(f'Rmin: {Rmin/Rg} Rg, Rmax: {Rmax/Rg} Rg')
 
-sig_bh, sig_bh_arr=sigma_bh(MSMBH*ct.MSun, Rmin, t_disc, N, disk, TT, wind, BIMF, RD)
+# sig_bh, sig_bh_arr=sigma_bh(MSMBH*ct.MSun, Rmin, t_disc, N, disk, TT, wind, BIMF, RD)
 
-radii=np.linspace(Rmin, Rmax, len(sig_bh_arr))
-sig_inter=interp1d(radii, sig_bh_arr, kind='linear', fill_value='extrapolate')
-print(sig_bh, sig_inter(Rmax))
+# radii=np.linspace(Rmin, Rmax, len(sig_bh_arr))
+# sig_inter=interp1d(radii, sig_bh_arr, kind='linear', fill_value='extrapolate')
+# print(sig_bh, sig_inter(Rmax))
 
-t_e=t_enc(MSMBH*ct.MSun, 10*ct.MSun, 1000*Rg, disk, sig_bh)
-print(f't_enc: {t_e/(3600*24*365*1e6):.1e} Myr')
+# t_e=t_enc(MSMBH*ct.MSun, 10*ct.MSun, 1000*Rg, disk, sig_bh)
+# print(f't_enc: {t_e/(3600*24*365*1e6):.1e} Myr')
 
-for i in range(0, len(data['m1/Msun,'])):
-        print(i)
-        m2=data['m1/Msun,'][i]
-        t_align_file=data['t_align/Myr,'][i]
-        r=data['r0/Rg,'][i]
-        cos_i=data['cos_i,'][i]
-        r0=r*Rg
-        t0 = 0
+# for i in range(0, len(data['m1/Msun,'])):
+#         print(i)
+#         m2=data['m1/Msun,'][i]
+#         t_align_file=data['t_align/Myr,'][i]
+#         r=data['r0/Rg,'][i]
+#         cos_i=data['cos_i,'][i]
+#         r0=r*Rg
+#         t0 = 0
 
-        n=1e3*N
+#         n=1e3*N
 
-        t_vrr=timescale_VRR(MSMBH*ct.MSun, m2*ct.MSun, n, r*Rg)
+#         t_vrr=timescale_VRR(MSMBH*ct.MSun, m2*ct.MSun, n, r*Rg)
 
-        f=interp1d(disk.R, disk.h, kind='linear', fill_value='extrapolate')
-        h=f(r0)
-        t_align = jscript.T_align(disk, MSMBH*ct.MSun, m2*ct.MSun, cos_i, h, r0)
-        sig_bh=sig_inter(r0)
-        n_enc=N_enc(MSMBH*ct.MSun, m2*ct.MSun, r0, disk, sig_bh)
-        t_e=t_enc(MSMBH*ct.MSun, m2*ct.MSun, r0, disk, sig_bh)
-        print(f'mbh: {m2} MSun, t_enc: {t_e/(3600*24*365*1e6):.1e} Myr, t_align: {t_align/(3600*24*365*1e6):.1e}Myr, t_vrr:{t_vrr/(3600*24*365*1e6):.1e}Myr, N_enc: {n_enc}')
+#         f=interp1d(disk.R, disk.h, kind='linear', fill_value='extrapolate')
+#         h=f(r0)
+#         t_align = jscript.T_align(disk, MSMBH*ct.MSun, m2*ct.MSun, cos_i, h, r0)
+#         sig_bh=sig_inter(r0)
+#         n_enc=N_enc(MSMBH*ct.MSun, m2*ct.MSun, r0, disk, sig_bh)
+#         t_e=t_enc(MSMBH*ct.MSun, m2*ct.MSun, r0, disk, sig_bh)
+#         print(f'mbh: {m2} MSun, t_enc: {t_e/(3600*24*365*1e6):.1e} Myr, t_align: {t_align/(3600*24*365*1e6):.1e}Myr, t_vrr:{t_vrr/(3600*24*365*1e6):.1e}Myr, N_enc: {n_enc}')
